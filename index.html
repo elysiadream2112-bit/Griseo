@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Companion Duo - Elegant v26 (Fixed Dialogue)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Montserrat:wght@400;600&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+    <style>
+        :root { --bg: #f8fafc; --card: rgba(255, 255, 255, 0.9); --text: #1e293b; --primary: #3b82f6; --success: #22c55e; --danger: #ef4444; }
+        body.dark-mode { --bg: #0f172a; --card: rgba(30, 41, 59, 0.85); --text: #f1f5f9; --primary: #60a5fa; }
+        #master-bg { position: fixed; top:0; left:0; width:100%; height:100%; z-index:-2; background: var(--bg); transition: 0.5s; overflow: hidden; }
+        #bg-media { position: absolute; top:50%; left:50%; min-width:100%; min-height:100%; transform: translate(-50%, -50%); object-fit: cover; display: none; }
+        .bg-overlay { position: fixed; top:0; left:0; width:100%; height:100%; z-index:-1; background: rgba(0,0,0,0.1); backdrop-filter: blur(4px); }
+        body { font-family: 'Montserrat', sans-serif; color: var(--text); margin: 0; padding: 10px; min-height: 100vh; }
+        .container { max-width: 850px; margin: 0 auto; background: var(--card); padding: 20px; border-radius: 25px; box-shadow: 0 10px 40px rgba(0,0,0,0.2); min-height: 94vh; display: flex; flex-direction: column; backdrop-filter: blur(10px); position: relative; }
+        
+        .companion-box { display: flex; align-items: center; gap: 15px; background: rgba(0,0,0,0.05); padding: 15px; border-radius: 15px; margin-bottom: 20px; border-left: 5px solid var(--primary); }
+        .ava-circle { width: 95px; height: 95px; border-radius: 50%; border: 3px solid var(--primary); object-fit: cover; flex-shrink: 0; background: #ddd; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .chat-bubble { font-size: 14px; flex: 1; }
+        .kaomoji-display { display: block; font-size: 24px; font-weight: bold; color: var(--primary); margin-bottom: 4px; }
+        
+        .btn { padding: 10px 18px; border: none; border-radius: 12px; cursor: pointer; font-weight: 600; color: white; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; transition: 0.2s; justify-content: center; }
+        .btn-primary { background: var(--primary); } .btn-danger { background: var(--danger); } .btn-gray { background: #64748b; } .btn-purple { background: #8b5cf6; } .btn-success { background: var(--success); }
+        .btn:hover { transform: translateY(-2px); filter: brightness(1.1); }
+
+        .option { display: block; width: 100%; text-align: left; padding: 16px; margin: 10px 0; border: 2px solid rgba(0,0,0,0.1); border-radius: 15px; background: rgba(255,255,255,0.6); color: var(--text); cursor: pointer; font-family: inherit; font-size: 14px; transition: 0.2s; }
+        .option.correct { background: var(--success) !important; color: white; border-color: #16a34a; }
+        .option.wrong { background: var(--danger) !important; color: white; border-color: #dc2626; }
+        .grid-scroll { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 10px; margin-bottom: 15px; }
+        .q-circle { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #cbd5e1; color: white; cursor: pointer; font-size: 12px; font-weight: bold; }
+        .q-circle.done-correct { background: var(--success); } .q-circle.done-wrong { background: var(--danger); } .q-circle.active { outline: 3px solid var(--primary); background: white; color: var(--primary); border: 2px solid var(--primary); }
+
+        .footer-credit { margin-top: auto; text-align: center; padding: 25px 10px 10px 10px; }
+        .cre-text { font-family: 'Dancing Script', cursive; font-size: 24px; letter-spacing: 1px; background: linear-gradient(45deg, #f06, #3cf, #f06); background-size: 200% auto; -webkit-background-clip: text; -webkit-text-fill-color: transparent; animation: gradientText 4s linear infinite; }
+        @keyframes gradientText { to { background-position: 200% center; } }
+
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 1000; justify-content: center; align-items: center; padding: 15px; backdrop-filter: blur(5px); }
+        .modal-content { background: var(--bg); padding: 30px; border-radius: 25px; width: 100%; max-width: 600px; color: var(--text); overflow-y: auto; max-height: 90vh; }
+        textarea, input[type="text"] { width: 100%; padding: 14px; border: 1px solid #ddd; border-radius: 10px; margin-top: 5px; margin-bottom: 15px; font-family: inherit; box-sizing: border-box; background: white; color: black; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div id="master-bg"><video id="bg-media" autoplay muted loop playsinline></video></div>
+<div class="bg-overlay"></div>
+
+<div class="container" id="main-container">
+    <div class="companion-box">
+        <div style="text-align: center;">
+            <img id="main-ava" src="" class="ava-circle">
+            <div id="main-name" style="font-size: 12px; font-weight: 800; margin-top: 6px; color: var(--primary); text-transform: uppercase;"></div>
+        </div>
+        <div class="chat-bubble">
+            <span id="chat-kao" class="kaomoji-display"></span>
+            <span id="chat-text">Đang sẵn sàng...</span>
+        </div>
+    </div>
+
+    <div id="lobby">
+        <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 25px;">
+            <button class="btn btn-primary" onclick="document.getElementById('file-in').click()">📁 Tải File Word</button>
+            <button class="btn btn-gray" onclick="toggleTheme()">☀️/🌙 Chế độ</button>
+            <button class="btn btn-purple" onclick="openExpertSettings()">⚙️ Thiết lập Trợ lý</button>
+        </div>
+        <input type="file" id="file-in" class="hidden" accept=".docx" onchange="handleWord(this)">
+        <input type="file" id="ava-in" class="hidden" onchange="processAva(this)">
+        <input type="file" id="bg-in" class="hidden" onchange="processBG(this)">
+        <h3>📖 Thư viện bài tập</h3>
+        <div id="lib-list"></div>
+    </div>
+
+    <div id="quiz-screen" class="hidden">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; gap: 10px;">
+            <button class="btn btn-gray" style="padding: 8px 12px; font-size: 18px;" onclick="toggleTheme()">☀️/🌙</button>
+            <div id="stat-box" style="font-size: 13px; font-weight: bold; background: rgba(0,0,0,0.05); padding: 10px 15px; border-radius: 12px; flex: 1; text-align: center;">
+                Tỉ lệ: <span id="stat-ratio" style="color:var(--success)">0%</span> | Thời gian: <span id="stat-q-time">0s</span>
+            </div>
+            <button class="btn btn-success" style="padding: 10px 15px" onclick="showSummary()">📊 Tổng kết</button>
+        </div>
+        
+        <div id="timer-global" style="text-align: center; font-weight: bold; color: var(--danger); font-size: 22px; margin-bottom: 10px;">00:00</div>
+        <h3 id="q-text" style="min-height: 50px; line-height: 1.6; margin-top: 0;"></h3>
+        <div id="options-box"></div>
+        <button id="next-btn" class="btn btn-primary hidden" style="width:100%; height: 55px; margin-top: 15px;" onclick="goNext()">Câu tiếp theo ➔</button>
+
+        <div style="background: rgba(0,0,0,0.05); padding: 20px; border-radius: 20px; margin-top: 25px;">
+            <div id="menu-grid" class="grid-scroll"></div>
+            <div id="pagination-controls" style="display:flex; justify-content:center; gap:15px; align-items:center;">
+                <button class="btn btn-gray" style="width:40px" onclick="changeMenuPage(-1)">❮</button>
+                <span id="page-info" style="font-size:13px; font-weight:bold;">Trang 1</span>
+                <button class="btn btn-gray" style="width:40px" onclick="changeMenuPage(1)">❯</button>
+            </div>
+        </div>
+
+        <div style="margin-top: 25px; display: flex; flex-wrap: wrap; gap: 10px;">
+            <button class="btn btn-primary" onclick="saveAndQuit()">💾 Lưu & Thoát</button>
+            <button class="btn btn-danger" onclick="resetAnswers()">🔄 Làm lại</button>
+            <button class="btn btn-purple" onclick="shuffleQuiz()">🔀 Trộn đề</button>
+        </div>
+    </div>
+
+    <div class="footer-credit">
+        <div class="cre-text">ElysiaDream • SparxieStarrail • GriseoStary • WhiteNight • Kururin</div>
+    </div>
+</div>
+
+<div id="modal-summary" class="modal">
+    <div class="modal-content" style="text-align: center;">
+        <h2 style="color:var(--primary); margin-top:0;">📊 Kết Quả Học Tập</h2>
+        <div id="summary-details" style="margin: 25px 0; text-align: left; background: rgba(0,0,0,0.03); padding: 15px; border-radius: 15px;"></div>
+        <button class="btn btn-primary" style="width: 100%; height: 55px;" onclick="document.getElementById('modal-summary').style.display='none'">TIẾP TỤC</button>
+    </div>
+</div>
+
+<div id="modal-expert" class="modal">
+    <div class="modal-content">
+        <h3 style="margin:0 0 20px 0; text-align: center;">⚙️ Thiết lập Trợ lý</h3>
+        <div style="display:flex; margin-bottom:20px; border-radius:12px; overflow:hidden; border:1px solid #ddd;">
+            <button id="tab-light" style="flex:1; padding:15px; border:none; cursor:pointer; font-weight:bold;" onclick="switchTab('light')">☀️ Sáng</button>
+            <button id="tab-dark" style="flex:1; padding:15px; border:none; cursor:pointer; font-weight:bold;" onclick="switchTab('dark')">🌙 Tối</button>
+        </div>
+
+        <label><b>Độ trong suốt khung hình:</b></label>
+        <input type="range" id="set-opacity" min="10" max="100" style="width:100%; margin: 10px 0 20px 0;" oninput="updateOpacityPreview(this.value)">
+        
+        <div style="display:flex; gap:10px; margin-bottom: 20px;">
+            <div style="flex: 1;"><label>Màu nền:</label><input type="color" id="set-bg-color" style="width:100%; height:45px; border-radius:8px; border:1px solid #ddd;"></div>
+            <div style="flex: 2;"><label>Hình/Video:</label><button class="btn btn-primary" style="width:100%; height:45px;" onclick="document.getElementById('bg-in').click()">🖼️ Chọn File</button></div>
+        </div>
+
+        <label>Tên Trợ Lý:</label><input type="text" id="set-char-name">
+        <button class="btn btn-gray" style="width:100%; margin-bottom:20px;" onclick="document.getElementById('ava-in').click()">📷 Đổi Avatar (Ảnh/GIF)</button>
+
+        <label>Câu chào (cách nhau bởi dấu phẩy):</label><textarea id="set-hi" rows="2"></textarea>
+        <label>Khi trả lời ĐÚNG (cách nhau bởi dấu phẩy):</label><textarea id="set-right" rows="2"></textarea>
+        <label>Khi trả lời SAI (cách nhau bởi dấu phẩy):</label><textarea id="set-wrong" rows="2"></textarea>
+
+        <label>Bộ Kaomoji (Vui | Buồn | Chờ - dùng dấu phẩy để thêm nhiều):</label>
+        <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:8px">
+            <input type="text" id="set-kao-joy"><input type="text" id="set-kao-sad"><input type="text" id="set-kao-idle">
+        </div>
+
+        <div style="display:flex; gap:12px; margin-top:20px;">
+            <button class="btn btn-primary" style="flex:2; height:55px;" onclick="saveExpert()">LƯU THIẾT LẬP</button>
+            <button class="btn btn-danger" style="flex:1" onclick="document.getElementById('modal-expert').style.display='none'">Đóng</button>
+        </div>
+    </div>
+</div>
+
+<div id="modal-mode" class="modal"><div class="modal-content" style="text-align:center;">
+    <h3 style="margin-top:0">Bắt đầu học thôi!</h3>
+    <button class="btn btn-primary" style="width:100%; margin-bottom:15px; height:55px;" onclick="startQuiz(false)">HỌC TỰ DO</button>
+    <div style="display:flex; gap:10px; align-items:center; background: rgba(0,0,0,0.03); padding: 15px; border-radius: 15px;">
+        <input type="number" id="custom-time" value="30" style="width:80px; text-align:center; font-size: 18px; font-weight: bold;">
+        <button class="btn btn-danger" style="flex:1; height:50px" onclick="startQuiz(true)">PHÚT (HẸN GIỜ)</button>
+    </div>
+</div></div>
+
+<script>
+const DEFAULT = {
+    light: { name: "Tiểu Minh", img: "https://api.dicebear.com/7.x/adventurer/svg?seed=Felix", hi: "Chào Anh/Chị ạ!,Chúc ngày mới tốt lành!,Cùng học thôi nào!", right: "Quá giỏi luôn!,Chính xác rồi!,Đỉnh thật sự!", wrong: "Tiếc quá sai rồi...,Cố gắng câu sau nha!,Sai mất rồi nè.", kao:{joy:"٩(◕‿◕)۶, (≧▽≦), (☆▽☆)", sad:"(╥﹏╥), (╯_╰), (シ. .)シ", idle:"(ᵔ◡ᵔ), (◕‿◕), ( ˙꒳​˙ )"}, bgT:'color', bgV:'#f8fafc', opacity: 90 },
+    dark: { name: "Tiểu Mơ", img: "https://api.dicebear.com/7.x/avataaars/svg?seed=Mimi", hi: "Chào Chủ nhân...,Đêm dài lắm hãy học cùng tôi.,Cố lên nhé.", right: "Người thật thông tuệ.,Chính xác.,Làm tốt lắm.", wrong: "Có chút nhầm lẫn thưa người...,Thử lại nhé.,Chưa đúng rồi.", kao:{joy:"(☆▽☆), (o^ ^o), (ᵔ◡ᵔ)", sad:"(◡_◡), (シ. .)シ, (╥﹏╥)", idle:"(˘⌣˘), (◕‿◕), ( -_ -)"}, bgT:'color', bgV:'#0f172a', opacity: 85 }
+};
+
+let questions = [], userAnswers = {}, currentIdx = 0, fileName = "";
+let isDark = false, isTimed = false, gSeconds = 0, qSeconds = 0, elapsedTotal = 0, tG, tQ, activeTab = 'light', menuPage = 0;
+let config = JSON.parse(localStorage.getItem('companion_v26_config')) || JSON.parse(JSON.stringify(DEFAULT));
+
+// Hàm hỗ trợ lấy ngẫu nhiên một phần tử trong chuỗi cách nhau bởi dấu phẩy
+function getRandomFromStr(str) {
+    if(!str) return "";
+    const arr = str.split(',').map(s => s.trim()).filter(s => s !== "");
+    return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function applyStyle(status = 'idle', refreshBG = true) {
+    const char = isDark ? config.dark : config.light;
+    const master = document.getElementById('master-bg');
+    const media = document.getElementById('bg-media');
+    if(refreshBG) {
+        media.style.display = 'none'; master.style.backgroundImage = 'none';
+        if(char.bgT === 'video') { media.src = char.bgV; media.style.display = 'block'; }
+        else if(char.bgT === 'image') { master.style.backgroundImage = `url(${char.bgV})`; master.style.backgroundSize = 'cover'; master.style.backgroundPosition = 'center'; }
+        else master.style.backgroundColor = char.bgV;
+    }
+    document.getElementById('main-container').style.backgroundColor = isDark ? `rgba(30,41,59,${char.opacity/100})` : `rgba(255,255,255,${char.opacity/100})`;
+    document.body.classList.toggle('dark-mode', isDark);
+    document.getElementById('main-ava').src = char.img;
+    document.getElementById('main-name').innerText = char.name;
+    
+    // Đã fix: Lấy ngẫu nhiên Kaomoji và Thoại
+    const kStr = char.kao[status==='right'?'joy':(status==='wrong'?'sad':'idle')];
+    const tStr = char[status==='right'?'right':(status==='wrong'?'wrong':'hi')];
+    
+    document.getElementById('chat-kao').innerText = getRandomFromStr(kStr);
+    document.getElementById('chat-text').innerText = getRandomFromStr(tStr);
+}
+
+async function handleWord(input) {
+    const file = input.files[0]; if(!file) return;
+    fileName = file.name;
+    const ab = await file.arrayBuffer();
+    mammoth.convertToHtml({arrayBuffer: ab}).then(res => {
+        const blocks = res.value.split(/Câu\s*\d+[:.]/gi).filter(b => b.length > 20);
+        questions = blocks.map(block => {
+            const t = document.createElement('div'); t.innerHTML = block;
+            const ms = t.innerText.match(/[A-D][.:].+?(?=[A-D][.:]|$)/gs);
+            if(!ms) return null;
+            let ans = 0;
+            const opts = ms.map((o, i) => {
+                const c = o.replace(/^[A-D][.:]\s*/, '').trim();
+                if(block.includes(`<strong>${c}</strong>`) || block.includes(`<b>${c}</b>`)) ans = i;
+                return { text: c, id: i };
+            });
+            return { q: t.innerText.split(/[A-D][.:]/)[0].trim(), opts, ans };
+        }).filter(q => q);
+        if(questions.length > 0) document.getElementById('modal-mode').style.display = 'flex';
+    });
+}
+
+function startQuiz(timed) {
+    isTimed = timed;
+    if(isTimed) gSeconds = parseInt(document.getElementById('custom-time').value) * 60;
+    elapsedTotal = 0;
+    document.getElementById('modal-mode').style.display = 'none';
+    document.getElementById('lobby').classList.add('hidden');
+    document.getElementById('quiz-screen').classList.remove('hidden');
+    if(isTimed) startGTimer();
+    render();
+}
+
+function render() {
+    const q = questions[currentIdx];
+    document.getElementById('q-text').innerText = `Câu ${currentIdx+1}: ${q.q}`;
+    const box = document.getElementById('options-box'); box.innerHTML = "";
+    document.getElementById('next-btn').classList.add('hidden');
+    clearInterval(tQ); qSeconds = 0;
+    if(!userAnswers[currentIdx]) tQ = setInterval(()=>{ qSeconds++; elapsedTotal++; document.getElementById('stat-q-time').innerText = qSeconds+'s'; }, 1000);
+    q.opts.forEach(opt => {
+        const b = document.createElement('button'); b.className = 'option'; b.innerText = opt.text;
+        if(userAnswers[currentIdx]) {
+            if(opt.id === q.ans) b.classList.add('correct');
+            if(opt.id === userAnswers[currentIdx].sel && opt.id !== q.ans) b.classList.add('wrong');
+            document.getElementById('next-btn').classList.remove('hidden');
+        } else {
+            b.onclick = () => {
+                clearInterval(tQ);
+                userAnswers[currentIdx] = { sel: opt.id, ok: opt.id === q.ans };
+                applyStyle(userAnswers[currentIdx].ok ? 'right' : 'wrong', false);
+                render();
+            };
+        }
+        box.appendChild(b);
+    });
+    updateMenu();
+}
+
+function showSummary() {
+    const done = Object.keys(userAnswers).length, right = Object.values(userAnswers).filter(a=>a.ok).length;
+    document.getElementById('summary-details').innerHTML = `
+        <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid #eee"><span>Tổng:</span><b>${questions.length} câu</b></div>
+        <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid #eee"><span>Số câu đúng:</span><b style="color:var(--success)">${right}</b></div>
+        <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid #eee"><span>Tỉ lệ:</span><b style="color:var(--primary)">${done===0?0:Math.round((right/done)*100)}%</b></div>
+        <div style="display:flex; justify-content:space-between; padding:8px 0;"><span>Tổng thời gian:</span><b>${Math.floor(elapsedTotal/60)}p ${elapsedTotal%60}s</b></div>
+    `;
+    document.getElementById('modal-summary').style.display = 'flex';
+}
+
+function updateMenu() {
+    const start = menuPage * 50;
+    document.getElementById('page-info').innerText = `Trang ${menuPage + 1}`;
+    document.getElementById('menu-grid').innerHTML = questions.slice(start, start + 50).map((_, i) => {
+        const idx = start + i;
+        let cls = userAnswers[idx] ? (userAnswers[idx].ok ? "done-correct" : "done-wrong") : "";
+        if(idx === currentIdx) cls += " active";
+        return `<div class="q-circle ${cls}" onclick="currentIdx=${idx};render()">${idx+1}</div>`;
+    }).join('');
+    const d = Object.keys(userAnswers).length, k = Object.values(userAnswers).filter(a=>a.ok).length;
+    document.getElementById('stat-ratio').innerText = d===0 ? "0%" : Math.round((k/d)*100) + "%";
+}
+
+function saveAndQuit() {
+    let lib = JSON.parse(localStorage.getItem('comp_v26_lib') || '[]');
+    const data = { fileName, questions, userAnswers, currentIdx, isTimed, gSeconds, elapsedTotal };
+    const i = lib.findIndex(b => b.fileName === fileName);
+    if(i > -1) lib[i] = data; else lib.push(data);
+    localStorage.setItem('comp_v26_lib', JSON.stringify(lib));
+    document.getElementById('quiz-screen').classList.add('hidden');
+    document.getElementById('lobby').classList.remove('hidden');
+    clearInterval(tG); clearInterval(tQ);
+    renderLib();
+}
+
+function renderLib() {
+    const lib = JSON.parse(localStorage.getItem('comp_v26_lib') || '[]');
+    document.getElementById('lib-list').innerHTML = lib.map((b, i) => `
+        <div class="library-item" style="display:flex; justify-content:space-between; align-items:center; background:rgba(0,0,0,0.03); padding:15px; border-radius:15px; margin-bottom:10px;">
+            <div><b>${b.fileName}</b><br><small>${Object.keys(b.userAnswers).length}/${b.questions.length} câu</small></div>
+            <div style="display:flex; gap:8px;"><button class="btn btn-primary" onclick="resume(${i})">Mở</button><button class="btn btn-danger" onclick="delLib(${i})">Xóa</button></div>
+        </div>`).join('') || "<p style='text-align:center; color:#999;'>Chưa có bài tập.</p>";
+}
+
+function resume(i) {
+    const b = JSON.parse(localStorage.getItem('comp_v26_lib'))[i];
+    questions=b.questions; userAnswers=b.userAnswers; currentIdx=b.currentIdx; fileName=b.fileName; isTimed=b.isTimed; gSeconds=b.gSeconds; elapsedTotal=b.elapsedTotal||0;
+    startQuiz(isTimed);
+}
+
+function delLib(i) { if(confirm("Xóa?")) { let lib=JSON.parse(localStorage.getItem('comp_v26_lib')); lib.splice(i,1); localStorage.setItem('comp_v26_lib',JSON.stringify(lib)); renderLib(); } }
+function changeMenuPage(d) { if(menuPage+d >= 0 && (menuPage+d)*50 < questions.length) { menuPage+=d; updateMenu(); } }
+function shuffleQuiz() { questions.sort(()=>Math.random()-0.5); questions.forEach(q=>q.opts.sort(()=>Math.random()-0.5)); userAnswers={}; currentIdx=0; render(); }
+function resetAnswers() { if(confirm("Làm lại?")) { userAnswers={}; currentIdx=0; elapsedTotal=0; render(); } }
+function goNext() { if(currentIdx < questions.length-1) { currentIdx++; render(); } }
+function toggleTheme() { isDark = !isDark; applyStyle(); }
+
+function switchTab(mode) {
+    activeTab = mode;
+    document.getElementById('tab-light').style.background = mode==='light'?'#3b82f6':'#eee';
+    document.getElementById('tab-dark').style.background = mode==='dark'?'#3b82f6':'#eee';
+    const c = config[mode];
+    document.getElementById('set-char-name').value = c.name;
+    document.getElementById('set-hi').value = c.hi;
+    document.getElementById('set-right').value = c.right;
+    document.getElementById('set-wrong').value = c.wrong;
+    document.getElementById('set-kao-joy').value = c.kao.joy;
+    document.getElementById('set-kao-sad').value = c.kao.sad;
+    document.getElementById('set-kao-idle').value = c.kao.idle;
+    document.getElementById('set-opacity').value = c.opacity;
+    if(c.bgT==='color') document.getElementById('set-bg-color').value = c.bgV;
+}
+
+function openExpertSettings() { document.getElementById('modal-expert').style.display='flex'; switchTab(isDark?'dark':'light'); }
+function saveExpert() {
+    const c = config[activeTab];
+    c.name = document.getElementById('set-char-name').value;
+    c.hi = document.getElementById('set-hi').value;
+    c.right = document.getElementById('set-right').value;
+    c.wrong = document.getElementById('set-wrong').value;
+    c.kao = { joy: document.getElementById('set-kao-joy').value, sad: document.getElementById('set-kao-sad').value, idle: document.getElementById('set-kao-idle').value };
+    c.opacity = parseInt(document.getElementById('set-opacity').value);
+    if(c.bgT==='color') c.bgV = document.getElementById('set-bg-color').value;
+    localStorage.setItem('companion_v26_config', JSON.stringify(config));
+    applyStyle(); alert("Đã lưu!");
+}
+
+function processBG(i) {
+    if(i.files[0]){
+        const r = new FileReader();
+        r.onload = (e) => {
+            config[activeTab].bgT = i.files[0].type.includes('video')?'video':'image';
+            config[activeTab].bgV = e.target.result;
+            applyStyle();
+        };
+        r.readAsDataURL(i.files[0]);
+    }
+}
+
+function processAva(i) {
+    if(i.files[0]){
+        const r = new FileReader();
+        r.onload = (e) => { config[activeTab].img = e.target.result; applyStyle(false); };
+        r.readAsDataURL(i.files[0]);
+    }
+}
+
+function updateOpacityPreview(v) { document.getElementById('main-container').style.backgroundColor = isDark ? `rgba(30,41,59,${v/100})` : `rgba(255,255,255,${v/100})`; }
+function startGTimer() { clearInterval(tG); tG=setInterval(()=>{ gSeconds--; let m=Math.floor(gSeconds/60), s=gSeconds%60; document.getElementById('timer-global').innerText=`${m}:${s<10?'0'+s:s}`; if(gSeconds<=0){clearInterval(tG);showSummary();saveAndQuit();} },1000); }
+
+window.onload = () => { applyStyle(); renderLib(); };
+</script>
+</body>
+</html>
